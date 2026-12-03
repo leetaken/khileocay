@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐵 Khỉ Con Leo Cây – Thử Thách Né Bọ</title>
+  <!-- Tailwind CSS cho bố cục giao diện điều khiển & modal -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) để đọc và xuất danh sách học sinh Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Font Pixel Art + Tiếng Việt rõ nét -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Be+Vietnam+Pro:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pixel-font: 'Press Start 2P', monospace;
+      --ui-font: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--ui-font);
+      background: radial-gradient(circle at top, #1b4332 0%, #081c15 75%);
+      color: #fefae0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .pixel-title {
+      font-family: var(--pixel-font), var(--ui-font);
+      letter-spacing: 0.04em;
+      text-shadow: 0 4px 0 #1b2618, 0 8px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Khung sân khấu 16:9 chuẩn trình chiếu lớp học & máy tính */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      padding: 0.5rem;
+    }
+
+    .game-aspect-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 440px;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      border: 4px solid #fbbf24;
+      box-shadow:
+        0 0 0 4px #451a03,
+        0 24px 60px rgba(0, 0, 0, 0.75);
+      background: #14532d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Nút bấm kiểu Arcade nổi khối */
+    .arcade-btn {
+      position: relative;
+      border-radius: 1rem;
+      font-weight: 900;
+      transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.08s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn:active,
+    .arcade-btn.is-pressed {
+      transform: translateY(4px);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #052e16;
+      border: 3px solid #bbf7d0;
+      box-shadow: 0 6px 0 #14532d, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-green:active,
+    .btn-green.is-pressed {
+      box-shadow: 0 2px 0 #14532d;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #271300;
+      border: 3px solid #fef08a;
+      box-shadow: 0 6px 0 #78350f, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-amber:active,
+    .btn-amber.is-pressed {
+      box-shadow: 0 2px 0 #78350f;
+    }
+
+    .btn-sky {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #082f49;
+      border: 3px solid #bae6fd;
+      box-shadow: 0 6px 0 #0c4a6e, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-sky:active,
+    .btn-sky.is-pressed {
+      box-shadow: 0 2px 0 #0c4a6e;
+    }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff;
+      border: 3px solid #fecdd3;
+      box-shadow: 0 6px 0 #881337, 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-rose:active,
+    .btn-rose.is-pressed {
+      box-shadow: 0 2px 0 #881337;
+    }
+
+    @keyframes heartShake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(-6px) rotate(-12deg) scale(1.25); }
+      40% { transform: translateX(6px) rotate(12deg) scale(1.25); }
+      60% { transform: translateX(-5px) rotate(-8deg) scale(1.1); }
+      80% { transform: translateX(5px) rotate(8deg) scale(0.95); }
+    }
+
+    .heart-lost {
+      animation: heartShake 0.45s ease-in-out;
+      filter: grayscale(1) opacity(0.35);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(16px); }
+      75% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .pop-in {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Tùy chỉnh thanh cuộn danh sách học sinh */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #f59e0b;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Toast thông báo nổi (không dùng alert/confirm) -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <div class="stage-wrapper">
+    <div id="gameBox" class="game-aspect-box">
+      <!-- Canvas hoạt ảnh chính -->
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- ================= HUD TRONG KHI CHƠI ================= -->
+      <div id="gameplayHud" class="hidden absolute inset-0 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+        <!-- Hàng trên: Tên game + Điểm | Trái tim mạng -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="bg-amber-950/90 border-2 border-amber-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg">
+              <div class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                🐵 Khỉ Con Leo Cây
+              </div>
+              <div class="flex items-center gap-3 mt-0.5">
+                <span class="text-sm sm:text-xl font-black text-white">
+                  ⭐ Điểm: <span id="scoreDisplay" class="text-yellow-300">0</span>
+                </span>
+                <span class="text-xs sm:text-sm font-bold text-emerald-300 hidden md:inline">
+                  | Cấp: <span id="levelDisplay">1</span>
+                </span>
+              </div>
+            </div>
+
+            <button
+              id="quickRosterBtn"
+              type="button"
+              class="pointer-events-auto bg-emerald-900/90 hover:bg-emerald-800 border-2 border-emerald-400 text-emerald-100 rounded-2xl px-3 py-2 text-xs sm:text-sm font-extrabold shadow-lg transition cursor-pointer"
+              title="Quản lý danh sách học sinh"
+            >
+              📋 DS Lớp (<span id="hudStudentCount">0</span>)
+            </button>
+          </div>
+
+          <!-- Bảng mạng trái tim góc trên phải -->
+          <div class="bg-amber-950/90 border-2 border-rose-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg flex items-center gap-1.5 sm:gap-2">
+            <span class="text-xs sm:text-sm font-extrabold text-rose-200 hidden sm:inline mr-1">MẠNG:</span>
+            <div id="heartsContainer" class="flex items-center gap-1 text-xl sm:text-3xl"></div>
+          </div>
+        </div>
+
+        <!-- Hàng dưới: Nút điều khiển lớn ◀ TRÁI và PHẢI ▶ + Nút Tạm dừng & Âm thanh -->
+        <div class="flex items-end justify-between gap-2 sm:gap-4">
+          <!-- Nút Tạm dừng & Âm thanh góc dưới trái -->
+          <div class="pointer-events-auto flex items-center gap-2">
+            <button
+              id="pauseBtn"
+              type="button"
+              class="arcade-btn btn-amber px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm flex items-center gap-1.5"
+              title="Tạm dừng (Phím Space)"
+            >
+              <span id="pauseIcon">⏸</span>
+              <span id="pauseText" class="hidden sm:inline">TẠM DỪNG</span>
+            </button>
+            <button
+              id="soundToggleBtn"
+              type="button"
+              class="arcade-btn btn-sky px-3 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm flex items-center gap-1.5"
+              title="Bật/Tắt âm thanh"
+            >
+              <span id="soundIcon">🔊</span>
+              <span id="soundText" class="hidden md:inline">ÂM THANH</span>
+            </button>
+          </div>
+
+          <!-- Hai nút điều khiển chính ở giữa dưới -->
+          <div class="pointer-events-auto flex items-center justify-center gap-4 sm:gap-10 mx-auto">
+            <button
+              id="btnLeft"
+              type="button"
+              class="arcade-btn btn-green px-6 py-3.5 sm:px-10 sm:py-4 text-base sm:text-2xl flex items-center gap-2"
+              aria-label="Nhảy sang trái"
+            >
+              <span>◀</span>
+              <span>TRÁI</span>
+            </button>
+            <button
+              id="btnRight"
+              type="button"
+              class="arcade-btn btn-green px-6 py-3.5 sm:px-10 sm:py-4 text-base sm:text-2xl flex items-center gap-2"
+              aria-label="Nhảy sang phải"
+            >
+              <span>PHẢI</span>
+              <span>▶</span>
+            </button>
+          </div>
+
+          <!-- Cân bằng khoảng cách bên phải trên màn hình lớn -->
+          <div class="hidden sm:flex items-center gap-2 opacity-0 pointer-events-none">
+            <span class="px-4 py-3 text-sm font-black">SPACE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH KHỞI ĐỘNG ================= -->
+      <div id="startScreen" class="absolute inset-0 bg-gradient-to-b from-emerald-950/75 via-green-950/65 to-amber-950/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+        <div class="max-w-3xl w-full bg-amber-950/90 border-4 border-amber-400 rounded-3xl p-4 sm:p-7 shadow-2xl pop-in">
+          <div class="inline-block bg-lime-500 text-emerald-950 font-black text-xs sm:text-sm px-3.5 py-1 rounded-full border-2 border-lime-200 mb-2">
+            🕹️ RETRO ARCADE 2000 • LỚP HỌC TƯƠNG TÁC
+          </div>
+          <h1 class="pixel-title text-xl sm:text-3xl md:text-4xl text-yellow-300 leading-snug">
+            🐵 KHỈ CON LEO CÂY
+          </h1>
+          <p class="text-sm sm:text-lg font-extrabold text-amber-200 mt-1">
+            THỬ THÁCH NÉ BỌ – GỌI TÊN HỌC SINH TRONG LỚP
+          </p>
+
+          <!-- Cảnh báo nếu danh sách học sinh trống -->
+          <div id="emptyRosterBanner" class="hidden mt-3 bg-rose-950/90 border-2 border-rose-400 text-rose-100 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold">
+            ⚠️ Danh sách học sinh hiện đang trống! Hãy nhấn <b>DANH SÁCH HỌC SINH</b> để nhập thủ công hoặc nhập từ file Excel trước khi chơi.
+          </div>
+
+          <!-- Hướng dẫn ngắn gọn -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-4 text-left">
+            <div class="bg-emerald-900/80 border-2 border-emerald-500/60 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5">
+              <span class="text-xl sm:text-2xl font-black text-lime-300">◀</span>
+              <span class="text-xs sm:text-sm font-bold text-white">Nhấn <b>TRÁI</b> (hoặc <b>←</b>) để nhảy sang cành trái.</span>
+            </div>
+            <div class="bg-emerald-900/80 border-2 border-emerald-500/60 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5">
+              <span class="text-xl sm:text-2xl font-black text-lime-300">▶</span>
+              <span class="text-xs sm:text-sm font-bold text-white">Nhấn <b>PHẢI</b> (hoặc <b>→</b>) để nhảy sang cành phải.</span>
+            </div>
+            <div class="bg-rose-950/80 border-2 border-rose-400/60 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5">
+              <span class="text-xl sm:text-2xl">❤️</span>
+              <span class="text-xs sm:text-sm font-bold text-rose-100">Bạn có <b id="startLivesHint">3</b> mạng. Hãy né bọ &amp; gọi tên chính xác!</span>
+            </div>
+          </div>
+
+          <!-- Các nút chức năng chính -->
+          <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-5">
+            <button id="startGameBtn" type="button" class="arcade-btn btn-green px-6 py-3 sm:px-9 sm:py-4 text-base sm:text-xl">
+              🚀 BẮT ĐẦU
+            </button>
+            <button id="openRosterBtn" type="button" class="arcade-btn btn-amber px-4 py-3 sm:px-6 sm:py-3.5 text-sm sm:text-base">
+              📋 DANH SÁCH HỌC SINH (<span id="startStudentCount">0</span>)
+            </button>
+            <button id="openGuideBtn" type="button" class="arcade-btn btn-sky px-4 py-3 sm:px-6 sm:py-3.5 text-sm sm:text-base">
+              📖 HƯỚNG DẪN
+            </button>
+            <button id="openSettingsBtn" type="button" class="arcade-btn btn-rose px-4 py-3 sm:px-6 sm:py-3.5 text-sm sm:text-base">
+              ⚙️ CÀI ĐẶT
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH TẠM DỪNG ================= -->
+      <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+        <div class="bg-amber-950 border-4 border-amber-400 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl pop-in">
+          <h2 class="pixel-title text-xl sm:text-2xl text-yellow-300">⏸ TẠM DỪNG</h2>
+          <p class="text-sm sm:text-base text-amber-100 mt-2 font-semibold">
+            Trò chơi đang tạm dừng. Nhấn <b>Space</b> hoặc bấm nút bên dưới để tiếp tục.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+            <button id="resumeGameBtn" type="button" class="arcade-btn btn-green px-5 py-3 text-sm sm:text-base">
+              ▶ TIẾP TỤC
+            </button>
+            <button id="pauseToMenuBtn" type="button" class="arcade-btn btn-amber px-5 py-3 text-sm sm:text-base">
+              🏠 MÀN HÌNH CHÍNH
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH GỌI TÊN HỌC SINH ================= -->
+      <div id="studentCallOverlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 z-30">
+        <canvas id="confettiCanvas" class="absolute inset-0 pointer-events-none"></canvas>
+        <div class="relative z-10 bg-gradient-to-b from-amber-900 via-amber-950 to-stone-950 border-4 border-yellow-300 rounded-3xl p-4 sm:p-7 max-w-2xl w-full text-center shadow-2xl pop-in">
+          <div class="inline-flex items-center gap-2 bg-yellow-400 text-amber-950 font-black text-xs sm:text-base px-4 py-1.5 rounded-full border-2 border-white shadow">
+            <span>🎉 CHÚC MỪNG! BẠN ĐÃ ĐƯỢC CHỌN!</span>
+          </div>
+
+          <div class="mt-3 sm:mt-4 text-sm sm:text-lg font-extrabold tracking-wide text-lime-300 uppercase">
+            🐞 HỌC SINH:
+          </div>
+
+          <!-- Tên học sinh phóng to cực rõ cho cả lớp nhìn từ cuối phòng -->
+          <div id="calledStudentName" class="mt-1 sm:mt-2 px-3 py-2 sm:py-3 rounded-2xl bg-black/45 border-2 border-amber-400/70 text-2xl sm:text-5xl md:text-6xl font-black text-yellow-300 break-words leading-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+            ---
+          </div>
+
+          <div id="calledStatusNote" class="mt-2.5 text-xs sm:text-sm font-bold text-amber-200"></div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mt-5 sm:mt-6">
+            <button id="continueAfterCallBtn" type="button" class="arcade-btn btn-green px-6 py-3 sm:px-8 sm:py-3.5 text-sm sm:text-lg">
+              ▶ TIẾP TỤC
+            </button>
+            <button id="callStudentHoldBtn" type="button" class="arcade-btn btn-amber px-5 py-3 sm:px-7 sm:py-3.5 text-sm sm:text-lg">
+              🎤 GỌI HỌC SINH
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MÀN HÌNH KẾT THÚC / GAME OVER ================= -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="bg-gradient-to-b from-rose-950 to-stone-950 border-4 border-rose-400 rounded-3xl p-5 sm:p-7 max-w-lg w-full text-center shadow-2xl pop-in">
+          <div id="endBadge" class="inline-block bg-rose-500 text-white font-black text-xs sm:text-sm px-3.5 py-1 rounded-full mb-2">
+            💔 HẾT MẠNG
+          </div>
+          <h2 id="endTitle" class="pixel-title text-xl sm:text-3xl text-yellow-300">
+            GAME OVER
+          </h2>
+          <p id="endSubtitle" class="text-xs sm:text-base text-rose-100 mt-2 font-semibold">
+            Khỉ con đã hết lượt né bọ! Hãy cùng ôn tập và thử lại nhé.
+          </p>
+
+          <div class="grid grid-cols-2 gap-3 mt-4 bg-black/35 border-2 border-amber-500/40 rounded-2xl p-3.5">
+            <div>
+              <div class="text-xs text-amber-200 font-bold">TỔNG ĐIỂM</div>
+              <div id="finalScoreDisplay" class="text-2xl sm:text-3xl font-black text-yellow-300 mt-0.5">0</div>
+            </div>
+            <div>
+              <div class="text-xs text-amber-200 font-bold">ĐÃ GỌI LƯỢT NÀY</div>
+              <div id="calledCountDisplay" class="text-2xl sm:text-3xl font-black text-lime-300 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 mt-6">
+            <button id="replayBtn" type="button" class="arcade-btn btn-green px-6 py-3 sm:px-8 sm:py-3.5 text-sm sm:text-lg">
+              🔄 CHƠI LẠI
+            </button>
+            <button id="gameOverMenuBtn" type="button" class="arcade-btn btn-amber px-5 py-3 sm:px-6 sm:py-3.5 text-sm sm:text-base">
+              🏠 MÀN HÌNH CHÍNH
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL QUẢN LÝ HỌC SINH ================= -->
+  <div id="rosterModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border-4 border-amber-400 rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl pop-in">
+      <div class="bg-amber-950 px-5 py-4 border-b-2 border-amber-500/50 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-2xl font-black text-yellow-300">📋 QUẢN LÝ DANH SÁCH HỌC SINH</h2>
+          <p class="text-xs sm:text-sm text-amber-200">
+            Mỗi học sinh là một chú bọ cánh cứng trên cành cây • Tự động lưu trình duyệt
+          </p>
+        </div>
+        <button id="closeRosterBtn" type="button" class="arcade-btn btn-rose px-3.5 py-2 text-sm">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-5">
+        <!-- Phương thức 1: Nhập thủ công -->
+        <div class="bg-slate-800/90 border-2 border-emerald-500/40 rounded-2xl p-4">
+          <h3 class="text-sm sm:text-base font-black text-emerald-300 mb-2.5">
+            ✍️ Phương thức 1: Nhập thủ công
+          </h3>
+          <form id="manualAddForm" class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="studentNameInput"
+              type="text"
+              placeholder="Nhập tên học sinh (VD: Nguyễn Minh Anh)..."
+              class="flex-1 bg-slate-950 text-white placeholder-slate-400 border-2 border-slate-600 focus:border-emerald-400 rounded-xl px-4 py-2.5 text-sm sm:text-base font-semibold outline-none"
+            />
+            <button type="submit" class="arcade-btn btn-green px-5 py-2.5 text-sm sm:text-base shrink-0">
+              ➕ Thêm
+            </button>
+          </form>
+        </div>
+
+        <!-- Phương thức 2: Nhập / Xuất Excel -->
+        <div class="bg-slate-800/90 border-2 border-sky-500/40 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-sm sm:text-base font-black text-sky-300">
+              📊 Phương thức 2: Nhập / Xuất Excel (.xlsx, .xls)
+            </h3>
+            <span class="text-xs text-sky-200 bg-sky-950 px-2.5 py-1 rounded-full border border-sky-500/40">
+              Đọc cột A • Bỏ dòng trống &amp; tiêu đề
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">
+            Chọn file Excel có danh sách tên học sinh ở cột A (hỗ trợ tiếng Việt có dấu). Bạn cũng có thể xuất danh sách hiện tại ra file Excel.
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="arcade-btn btn-sky px-4 py-2.5 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer">
+              <span>📥 IMPORT EXCEL</span>
+              <input id="excelFileInput" type="file" accept=".xlsx,.xls" class="hidden" />
+            </label>
+            <button id="exportExcelBtn" type="button" class="arcade-btn btn-amber px-4 py-2.5 text-xs sm:text-sm">
+              📤 XUẤT EXCEL
+            </button>
+            <button id="clearAllStudentsBtn" type="button" class="arcade-btn btn-rose px-4 py-2.5 text-xs sm:text-sm ml-auto">
+              🗑️ Xóa toàn bộ danh sách
+            </button>
+          </div>
+        </div>
+
+        <!-- Danh sách hiện tại -->
+        <div class="bg-slate-800/90 border-2 border-amber-500/40 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm sm:text-base font-black text-yellow-300">
+              👥 Danh sách hiện tại (<span id="rosterCountBadge">0</span> học sinh)
+            </h3>
+          </div>
+
+          <div id="studentListContainer" class="space-y-2 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL HƯỚNG DẪN ================= -->
+  <div id="guideModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border-4 border-sky-400 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scroll p-5 sm:p-6 shadow-2xl pop-in">
+      <div class="flex items-center justify-between border-b-2 border-slate-700 pb-3">
+        <h2 class="text-lg sm:text-2xl font-black text-sky-300">📖 HƯỚNG DẪN CHƠI &amp; SỬ DỤNG</h2>
+        <button id="closeGuideBtn" type="button" class="arcade-btn btn-rose px-3 py-1.5 text-sm">✕</button>
+      </div>
+      <div class="mt-4 space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        <p><b class="text-yellow-300">1. Mục tiêu trò chơi:</b> Khỉ con leo trên cây cổ thụ khổng lồ. Hãy điều khiển khỉ nhảy qua lại giữa hai bên cành cây để né các chú bọ cánh cứng mang tên học sinh.</p>
+        <p><b class="text-lime-300">2. Điều khiển linh hoạt:</b></p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Nút <b>◀ TRÁI</b> hoặc phím mũi tên <b>←</b>: Nhảy sang cành cây bên trái.</li>
+          <li>Nút <b>PHẢI ▶</b> hoặc phím mũi tên <b>→</b>: Nhảy sang cành cây bên phải.</li>
+          <li>Phím <b>Space</b> hoặc nút <b>TẠM DỪNG</b>: Dừng/tiếp tục trò chơi bất cứ lúc nào.</li>
+        </ul>
+        <p><b class="text-amber-300">3. Gọi tên học sinh trả lời:</b> Khi khỉ va chạm với một con bọ, trò chơi tạm dừng và phóng to tên học sinh sở hữu đúng con bọ đó. Hệ thống ưu tiên gọi những bạn chưa được gọi trong lượt chơi hiện tại trước khi xoay vòng lại.</p>
+        <p><b class="text-rose-300">4. Lưu dữ liệu tự động:</b> Danh sách học sinh và cài đặt được lưu trực tiếp trong trình duyệt (LocalStorage) để giáo viên sử dụng lâu dài trên máy tính hoặc máy chiếu lớp học.</p>
+      </div>
+      <div class="mt-6 text-right">
+        <button id="guideDoneBtn" type="button" class="arcade-btn btn-green px-6 py-2.5 text-sm">ĐÃ HIỂU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL CÀI ĐẶT ================= -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border-4 border-rose-400 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl pop-in">
+      <div class="flex items-center justify-between border-b-2 border-slate-700 pb-3">
+        <h2 class="text-lg sm:text-2xl font-black text-rose-300">⚙️ CÀI ĐẶT TRÒ CHƠI</h2>
+        <button id="closeSettingsBtn" type="button" class="arcade-btn btn-rose px-3 py-1.5 text-sm">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs sm:text-sm font-extrabold text-amber-200 mb-2">
+            ❤️ Số mạng (trái tim) mỗi lượt chơi:
+          </label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-lives="1" class="lives-option arcade-btn btn-amber py-2.5 text-sm">1 ❤️</button>
+            <button type="button" data-lives="3" class="lives-option arcade-btn btn-green py-2.5 text-sm">3 ❤️</button>
+            <button type="button" data-lives="5" class="lives-option arcade-btn btn-amber py-2.5 text-sm">5 ❤️</button>
+            <button type="button" data-lives="7" class="lives-option arcade-btn btn-amber py-2.5 text-sm">7 ❤️</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-extrabold text-amber-200 mb-2">
+            ⚡ Tốc độ bọ &amp; leo cây:
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-speed="slow" class="speed-option arcade-btn btn-amber py-2.5 text-xs sm:text-sm">🐢 Chậm (Tiểu học)</button>
+            <button type="button" data-speed="normal" class="speed-option arcade-btn btn-green py-2.5 text-xs sm:text-sm">🐒 Vừa phải</button>
+            <button type="button" data-speed="fast" class="speed-option arcade-btn btn-amber py-2.5 text-xs sm:text-sm">🔥 Nhanh (THCS)</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-800 border border-slate-700 rounded-2xl p-3.5">
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-white">🔊 Hiệu ứng âm thanh Arcade</div>
+            <div class="text-xs text-slate-400">Âm nhảy, tiếp đất, va chạm và chiến thắng</div>
+          </div>
+          <input id="settingSoundCheckbox" type="checkbox" checked class="w-5 h-5 accent-emerald-400 cursor-pointer" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="saveSettingsBtn" type="button" class="arcade-btn btn-green px-6 py-2.5 text-sm sm:text-base">
+          💾 LƯU CÀI ĐẶT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. HẰNG SỐ & LƯU TRỮ LOCALSTORAGE
+      // =========================================================================
+      const STORAGE_KEYS = {
+        STUDENTS: "khi_con_leo_cay_students_v1",
+        SETTINGS: "khi_con_leo_cay_settings_v1"
+      };
+
+      const BEETLE_PALETTES = [
+        { shell: "#ef4444", highlight: "#fca5a5", dark: "#991b1b", label: "Đỏ" },
+        { shell: "#22c55e", highlight: "#86efac", dark: "#166534", label: "Xanh lá" },
+        { shell: "#3b82f6", highlight: "#93c5fd", dark: "#1e40af", label: "Xanh dương" },
+        { shell: "#eab308", highlight: "#fef08a", dark: "#854d0e", label: "Vàng" },
+        { shell: "#a855f7", highlight: "#d8b4fe", dark: "#6b21a8", label: "Tím" }
+      ];
+
+      const SPEED_MULTIPLIERS = {
+        slow: 0.75,
+        normal: 1.0,
+        fast: 1.32
+      };
+
+      // Tải danh sách học sinh từ LocalStorage (mặc định rỗng, không dùng dữ liệu giả định)
+      function loadStudents() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .map((item, idx) => {
+              if (typeof item === "string") {
+                const name = item.trim();
+                return name ? { id: `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`, name } : null;
+              }
+              if (item && typeof item.name === "string" && item.name.trim()) {
+                return {
+                  id: item.id || `stu_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                  name: item.name.trim()
+                };
+              }
+              return null;
+            })
+            .filter(Boolean);
+        } catch (err) {
+          console.error("Lỗi đọc danh sách học sinh:", err);
+          return [];
+        }
+      }
+
+      function saveStudentsToStorage(list) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(list));
+        } catch (err) {
+          console.error("Lỗi lưu danh sách học sinh:", err);
+        }
+      }
+
+      function loadSettings() {
+        const defaults = {
+          maxLives: 3,
+          speedMode: "normal",
+          soundEnabled: true
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          const lives = Number(parsed.maxLives);
+          return {
+            maxLives: lives >= 1 && lives <= 10 ? lives : 3,
+            speedMode: SPEED_MULTIPLIERS[parsed.speedMode] ? parsed.speedMode : "normal",
+            soundEnabled: typeof parsed.soundEnabled === "boolean" ? parsed.soundEnabled : true
+          };
+        } catch (err) {
+          return defaults;
+        }
+      }
+
+      function saveSettingsToStorage(settings) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        } catch (err) {
+          console.error("Lỗi lưu cài đặt:", err);
+        }
+      }
+
+      // =========================================================================
+      // 2. BỘ TẠO ÂM THANH ARCADE (WEB AUDIO API - KHÔNG CẦN FILE NGOÀI)
+      // =========================================================================
+      const SoundEngine = (() => {
+        let ctx = null;
+
+        function ensureContext() {
+          if (!state.settings.soundEnabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              ctx = new AudioCtx();
+            }
+          }
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freqStart, freqEnd, duration, type = "square", volume = 0.12, delay = 0) {
+          const audioCtx = ensureContext();
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+          }
+
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        }
+
+        return {
+          jump() {
+            playTone(240, 560, 0.14, "square", 0.09);
+          },
+          land() {
+            playTone(170, 95, 0.08, "triangle", 0.1);
+          },
+          hit() {
+            playTone(320, 90, 0.25, "sawtooth", 0.15);
+            playTone(210, 70, 0.28, "square", 0.12, 0.05);
+          },
+          victory() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+              playTone(n, n * 1.02, 0.16, "square", 0.11, idx * 0.1);
+            });
+          },
+          gameOver() {
+            const notes = [392.0, 349.23, 329.63, 261.63];
+            notes.forEach((n, idx) => {
+              playTone(n, n * 0.94, 0.22, "sawtooth", 0.11, idx * 0.15);
+            });
+          },
+          click() {
+            playTone(620, 740, 0.05, "triangle", 0.07);
+          }
+        };
+      })();
+
+      // =========================================================================
+      // 3. TRẠNG THÁI TOÀN CỤC TRÒ CHƠI
+      // =========================================================================
+      const state = {
+        students: loadStudents(),
+        settings: loadSettings(),
+        mode: "menu", // "menu" | "playing" | "paused" | "called" | "gameover"
+        score: 0,
+        level: 1,
+        lives: 3,
+        heartShakeIndex: -1,
+        calledIdsInRound: new Set(),
+        calledCountInRound: 0,
+        currentCalledStudent: null,
+        holdStudentCalled: false,
+        scrollOffset: 0,
+        elapsed: 0,
+        spawnTimer: 0,
+        // Cành cây trên thân cây: mảng các cành { id, side: -1|1, y, width, spawnedBeetle }
+        branches: [],
+        // Bọ cánh cứng đang hoạt động: { id, studentId, studentName, palette, side, y, x, speedX, baseX, rangeX, phase, hitFlash }
+        beetles: [],
+        // Hiệu ứng hạt / ngôi sao / lá rơi
+        particles: [],
+        // Khỉ con: { side: -1|1, x, y, startX, startY, targetX, targetY, jumpProgress, isJumping, animState, squashX, squashY, invulnTimer }
+        monkey: {
+          side: -1,
+          x: 0,
+          y: 0,
+          startX: 0,
+          startY: 0,
+          targetX: 0,
+          targetY: 0,
+          jumpProgress: 0,
+          isJumping: false,
+          animState: "idle", // "idle" | "jumpLeft" | "jumpRight" | "hit"
+          squashX: 1,
+          squashY: 1,
+          invulnTimer: 0
+        }
+      };
+      state.lives = state.settings.maxLives;
+
+      // =========================================================================
+      // 4. THAM CHIẾU DOM & TIỆN ÍCH GIAO DIỆN
+      // =========================================================================
+      const dom = {
+        gameBox: document.getElementById("gameBox"),
+        canvas: document.getElementById("gameCanvas"),
+        confettiCanvas: document.getElementById("confettiCanvas"),
+        gameplayHud: document.getElementById("gameplayHud"),
+        startScreen: document.getElementById("startScreen"),
+        pauseOverlay: document.getElementById("pauseOverlay"),
+        studentCallOverlay: document.getElementById("studentCallOverlay"),
+        gameOverOverlay: document.getElementById("gameOverOverlay"),
+        scoreDisplay: document.getElementById("scoreDisplay"),
+        levelDisplay: document.getElementById("levelDisplay"),
+        heartsContainer: document.getElementById("heartsContainer"),
+        hudStudentCount: document.getElementById("hudStudentCount"),
+        startStudentCount: document.getElementById("startStudentCount"),
+        startLivesHint: document.getElementById("startLivesHint"),
+        emptyRosterBanner: document.getElementById("emptyRosterBanner"),
+        btnLeft: document.getElementById("btnLeft"),
+        btnRight: document.getElementById("btnRight"),
+        pauseBtn: document.getElementById("pauseBtn"),
+        pauseIcon: document.getElementById("pauseIcon"),
+        pauseText: document.getElementById("pauseText"),
+        soundToggleBtn: document.getElementById("soundToggleBtn"),
+        soundIcon: document.getElementById("soundIcon"),
+        soundText: document.getElementById("soundText"),
+        startGameBtn: document.getElementById("startGameBtn"),
+        openRosterBtn: document.getElementById("openRosterBtn"),
+        quickRosterBtn: document.getElementById("quickRosterBtn"),
+        openGuideBtn: document.getElementById("openGuideBtn"),
+        openSettingsBtn: document.getElementById("openSettingsBtn"),
+        resumeGameBtn: document.getElementById("resumeGameBtn"),
+        pauseToMenuBtn: document.getElementById("pauseToMenuBtn"),
+        calledStudentName: document.getElementById("calledStudentName"),
+        calledStatusNote: document.getElementById("calledStatusNote"),
+        continueAfterCallBtn: document.getElementById("continueAfterCallBtn"),
+        callStudentHoldBtn: document.getElementById("callStudentHoldBtn"),
+        replayBtn: document.getElementById("replayBtn"),
+        gameOverMenuBtn: document.getElementById("gameOverMenuBtn"),
+        endBadge: document.getElementById("endBadge"),
+        endTitle: document.getElementById("endTitle"),
+        endSubtitle: document.getElementById("endSubtitle"),
+        finalScoreDisplay: document.getElementById("finalScoreDisplay"),
+        calledCountDisplay: document.getElementById("calledCountDisplay"),
+        rosterModal: document.getElementById("rosterModal"),
+        closeRosterBtn: document.getElementById("closeRosterBtn"),
+        manualAddForm: document.getElementById("manualAddForm"),
+        studentNameInput: document.getElementById("studentNameInput"),
+        excelFileInput: document.getElementById("excelFileInput"),
+        exportExcelBtn: document.getElementById("exportExcelBtn"),
+        clearAllStudentsBtn: document.getElementById("clearAllStudentsBtn"),
+        studentListContainer: document.getElementById("studentListContainer"),
+        rosterCountBadge: document.getElementById("rosterCountBadge"),
+        guideModal: document.getElementById("guideModal"),
+        closeGuideBtn: document.getElementById("closeGuideBtn"),
+        guideDoneBtn: document.getElementById("guideDoneBtn"),
+        settingsModal: document.getElementById("settingsModal"),
+        closeSettingsBtn: document.getElementById("closeSettingsBtn"),
+        saveSettingsBtn: document.getElementById("saveSettingsBtn"),
+        settingSoundCheckbox: document.getElementById("settingSoundCheckbox"),
+        toastContainer: document.getElementById("toastContainer")
+      };
+
+      const ctx = dom.canvas.getContext("2d");
+      const confettiCtx = dom.confettiCanvas.getContext("2d");
+
+      // Kích thước logic nội bộ chuẩn 1280x720 (16:9) giúp tọa độ nhất quán mọi độ phân giải
+      const VIRTUAL_W = 1280;
+      const VIRTUAL_H = 720;
+
+      function showToast(message, type = "info") {
+        const colors = {
+          info: "bg-slate-900/95 border-sky-400 text-sky-100",
+          success: "bg-emerald-950/95 border-lime-400 text-lime-100",
+          warn: "bg-amber-950/95 border-yellow-400 text-yellow-100",
+          error: "bg-rose-950/95 border-rose-400 text-rose-100"
+        };
+        const el = document.createElement("div");
+        el.className = `pointer-events-auto border-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold shadow-xl pop-in ${colors[type] || colors.info}`;
+        el.textContent = message;
+        dom.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      // Đồng bộ kích thước canvas với khung 16:9
+      function resizeCanvas() {
+        const rect = dom.gameBox.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dom.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        dom.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        dom.confettiCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        dom.confettiCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      // =========================================================================
+      // 5. CẬP NHẬT GIAO DIỆN HUD & DANH SÁCH HỌC SINH
+      // =========================================================================
+      function syncRosterUI() {
+        const count = state.students.length;
+        dom.hudStudentCount.textContent = count;
+        dom.startStudentCount.textContent = count;
+        dom.rosterCountBadge.textContent = count;
+        dom.startLivesHint.textContent = state.settings.maxLives;
+
+        if (count === 0) {
+          dom.emptyRosterBanner.classList.remove("hidden");
+        } else {
+          dom.emptyRosterBanner.classList.add("hidden");
+        }
+
+        renderHearts();
+        renderStudentList();
+      }
+
+      function renderHearts() {
+        dom.heartsContainer.innerHTML = "";
+        const total = Math.max(state.settings.maxLives, state.lives);
+        for (let i = 0; i < total; i++) {
+          const span = document.createElement("span");
+          span.textContent = "❤️";
+          span.className = "transition-transform duration-200 inline-block";
+          if (i >= state.lives) {
+            span.classList.add("opacity-25", "grayscale", "scale-75");
+          }
+          if (i === state.heartShakeIndex) {
+            span.classList.add("heart-lost");
+          }
+          dom.heartsContainer.appendChild(span);
+        }
+      }
+
+      function renderSoundButton() {
+        if (state.settings.soundEnabled) {
+          dom.soundIcon.textContent = "🔊";
+          dom.soundText.textContent = "BẬT";
+        } else {
+          dom.soundIcon.textContent = "🔇";
+          dom.soundText.textContent = "TẮT";
+        }
+      }
+
+      function setOverlayState(newMode) {
+        state.mode = newMode;
+        dom.startScreen.classList.toggle("hidden", newMode !== "menu");
+        dom.gameplayHud.classList.toggle("hidden", newMode === "menu");
+        dom.pauseOverlay.classList.toggle("hidden", newMode !== "paused");
+        dom.studentCallOverlay.classList.toggle("hidden", newMode !== "called");
+        dom.gameOverOverlay.classList.toggle("hidden", newMode !== "gameover");
+
+        if (newMode === "paused") {
+          dom.pauseIcon.textContent = "▶";
+          dom.pauseText.textContent = "TIẾP TỤC";
+        } else {
+          dom.pauseIcon.textContent = "⏸";
+          dom.pauseText.textContent = "TẠM DỪNG";
+        }
+      }
+
+      // Hiển thị danh sách học sinh trong modal (cho phép sửa / xóa từng bạn)
+      function renderStudentList() {
+        dom.studentListContainer.innerHTML = "";
+        if (state.students.length === 0) {
+          dom.studentListContainer.innerHTML = `
+            <div class="text-center py-8 text-slate-400 text-sm font-semibold">
+              Chưa có học sinh nào trong danh sách. Hãy thêm thủ công hoặc nhập từ file Excel.
+            </div>
+          `;
+          return;
+        }
+
+        state.students.forEach((stu, idx) => {
+          const palette = BEETLE_PALETTES[idx % BEETLE_PALETTES.length];
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2";
+
+          const leftPart = document.createElement("div");
+          leftPart.className = "flex items-center gap-2.5 min-w-0 flex-1";
+
+          const badge = document.createElement("span");
+          badge.className = "w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white shrink-0 border border-white/40";
+          badge.style.backgroundColor = palette.shell;
+          badge.textContent = idx + 1;
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "font-bold text-white text-sm sm:text-base truncate";
+          nameSpan.textContent = stu.name;
+
+          leftPart.appendChild(badge);
+          leftPart.appendChild(nameSpan);
+
+          const actions = document.createElement("div");
+          actions.className = "flex items-center gap-1.5 shrink-0";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-400/50 rounded-lg px-2.5 py-1 text-xs font-extrabold cursor-pointer";
+          editBtn.textContent = "✏️ Sửa";
+          editBtn.addEventListener("click", () => {
+            openInlineEditRow(row, stu, nameSpan, actions);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-400/50 rounded-lg px-2.5 py-1 text-xs font-extrabold cursor-pointer";
+          delBtn.textContent = "🗑️ Xóa";
+          delBtn.addEventListener("click", () => {
+            state.students = state.students.filter((s) => s.id !== stu.id);
+            state.calledIdsInRound.delete(stu.id);
+            saveStudentsToStorage(state.students);
+            syncRosterUI();
+            showToast(`Đã xóa "${stu.name}" khỏi danh sách.`, "info");
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+
+          row.appendChild(leftPart);
+          row.appendChild(actions);
+          dom.studentListContainer.appendChild(row);
+        });
+      }
+
+      function openInlineEditRow(row, student, nameSpan, actionsDiv) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = student.name;
+        input.className = "flex-1 bg-slate-950 text-white border-2 border-amber-400 rounded-lg px-2.5 py-1 text-sm font-bold outline-none";
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "bg-emerald-500 text-emerald-950 rounded-lg px-2.5 py-1 text-xs font-black cursor-pointer";
+        saveBtn.textContent = "✔ Lưu";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "bg-slate-700 text-white rounded-lg px-2 py-1 text-xs font-bold cursor-pointer";
+        cancelBtn.textContent = "Hủy";
+
+        const origLeftChildren = Array.from(row.firstChild.childNodes);
+        const badge = origLeftChildren[0];
+
+        row.firstChild.innerHTML = "";
+        row.firstChild.appendChild(badge);
+        row.firstChild.appendChild(input);
+        actionsDiv.classList.add("hidden");
+
+        const rightEdit = document.createElement("div");
+        rightEdit.className = "flex items-center gap-1.5 shrink-0";
+        rightEdit.appendChild(saveBtn);
+        rightEdit.appendChild(cancelBtn);
+        row.appendChild(rightEdit);
+
+        input.focus();
+        input.select();
+
+        const commit = () => {
+          const trimmed = input.value.trim();
+          if (!trimmed) {
+            showToast("Tên học sinh không được để trống!", "warn");
+            input.focus();
+            return;
+          }
+          student.name = trimmed;
+          saveStudentsToStorage(state.students);
+          // Cập nhật tên bọ đang xuất hiện trên màn hình nếu có
+          state.beetles.forEach((b) => {
+            if (b.studentId === student.id) {
+              b.studentName = trimmed;
+            }
+          });
+          syncRosterUI();
+          showToast(`Đã cập nhật tên thành "${trimmed}".`, "success");
+        };
+
+        saveBtn.addEventListener("click", commit);
+        cancelBtn.addEventListener("click", () => renderStudentList());
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          } else if (e.key === "Escape") {
+            renderStudentList();
+          }
+        });
+      }
+
+      // =========================================================================
+      // 6. NHẬP / XUẤT EXCEL BẰNG SHEETJS (XLSX)
+      // =========================================================================
+      function handleExcelImport(file) {
+        if (!file) return;
+        if (typeof XLSX === "undefined") {
+          showToast("Thư viện SheetJS chưa tải xong, vui lòng thử lại!", "error");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) {
+              showToast("File Excel không có trang tính nào!", "warn");
+              return;
+            }
+
+            const sheet = workbook.Sheets[firstSheetName];
+            // Đọc theo từng hàng (mảng các ô) để lấy chính xác cột A (index 0)
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+            const headerKeywords = [
+              "họ và tên",
+              "ho va ten",
+              "họ tên",
+              "ho ten",
+              "tên học sinh",
+              "ten hoc sinh",
+              "tên",
+              "ten",
+              "name",
+              "student",
+              "stt"
+            ];
+
+            const importedNames = [];
+            rows.forEach((row, rowIndex) => {
+              if (!Array.isArray(row) || row.length === 0) return;
+              const rawCell = row[0];
+              if (rawCell === null || rawCell === undefined) return;
+              const text = String(rawCell).replace(/\s+/g, " ").trim();
+              if (!text) return;
+
+              // Bỏ qua dòng tiêu đề nếu xuất hiện ở đầu file
+              const lower = text.toLowerCase();
+              if (rowIndex === 0 && headerKeywords.some((kw) => lower === kw || lower.startsWith("họ và tên") || lower.startsWith("tên học sinh"))) {
+                return;
+              }
+              // Nếu ô A chỉ là số thứ tự và cột B có tên thì cân nhắc, còn nếu cột A là tên thì lấy cột A
+              if (/^\d+$/.test(text) && row[1] && String(row[1]).trim()) {
+                const colB = String(row[1]).replace(/\s+/g, " ").trim();
+                if (colB) importedNames.push(colB);
+                return;
+              }
+
+              importedNames.push(text);
+            });
+
+            if (importedNames.length === 0) {
+              showToast("Không tìm thấy tên học sinh hợp lệ ở cột A!", "warn");
+              return;
+            }
+
+            const newItems = importedNames.map((name, idx) => ({
+              id: `stu_xls_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+              name
+            }));
+
+            state.students = state.students.concat(newItems);
+            saveStudentsToStorage(state.students);
+            syncRosterUI();
+            SoundEngine.victory();
+            showToast(`Đã nhập thành công ${importedNames.length} học sinh từ Excel!`, "success");
+          } catch (err) {
+            console.error("Lỗi đọc file Excel:", err);
+            showToast("Không thể đọc file Excel. Hãy kiểm tra định dạng .xlsx hoặc .xls!", "error");
+          } finally {
+            dom.excelFileInput.value = "";
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function handleExcelExport() {
+        if (state.students.length === 0) {
+          showToast("Danh sách học sinh đang trống, không có dữ liệu để xuất!", "warn");
+          return;
+        }
+        try {
+          const rows = [["Họ và tên học sinh"], ...state.students.map((s) => [s.name])];
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          ws["!cols"] = [{ wch: 32 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "DanhSachHocSinh");
+          XLSX.writeFile(wb, "Danh_Sach_Hoc_Sinh_Khi_Con_Leo_Cay.xlsx");
+          showToast(`Đã xuất ${state.students.length} học sinh ra file Excel!`, "success");
+        } catch (err) {
+          console.error("Lỗi xuất Excel:", err);
+          showToast("Có lỗi khi xuất file Excel!", "error");
+        }
+      }
+
+      // =========================================================================
+      // 7. LOGIC TRÒ CHƠI, CÀNH CÂY, BỌ CÁNH CỨNG & VA CHẠM
+      // =========================================================================
+      const TRUNK_CENTER_X = VIRTUAL_W * 0.5;
+      const TRUNK_WIDTH = 156;
+      const LEFT_PERCH_X = TRUNK_CENTER_X - 245;
+      const RIGHT_PERCH_X = TRUNK_CENTER_X + 245;
+      const MONKEY_BASE_Y = VIRTUAL_H - 175;
+
+      function getPerchX(side) {
+        return side < 0 ? LEFT_PERCH_X : RIGHT_PERCH_X;
+      }
+
+      function initWorldBranches() {
+        state.branches = [];
+        const spacing = 145;
+        let nextSide = -1;
+        for (let y = VIRTUAL_H - 90; y >= -160; y -= spacing) {
+          state.branches.push({
+            id: Math.random().toString(36).slice(2, 9),
+            side: nextSide,
+            y,
+            width: 190,
+            spawnedBeetle: false
+          });
+          nextSide *= -1;
+        }
+      }
+
+      function resetMonkey() {
+        const startSide = -1;
+        state.monkey = {
+          side: startSide,
+          x: getPerchX(startSide),
+          y: MONKEY_BASE_Y,
+          startX: getPerchX(startSide),
+          startY: MONKEY_BASE_Y,
+          targetX: getPerchX(startSide),
+          targetY: MONKEY_BASE_Y,
+          jumpProgress: 0,
+          isJumping: false,
+          animState: "idle",
+          squashX: 1,
+          squashY: 1,
+          invulnTimer: 0
+        };
+      }
+
+      function startNewGame() {
+        if (state.students.length === 0) {
+          showToast("Vui lòng thêm ít nhất 1 học sinh trước khi bắt đầu!", "warn");
+          openModal(dom.rosterModal);
+          return;
+        }
+
+        state.score = 0;
+        state.level = 1;
+        state.lives = state.settings.maxLives;
+        state.heartShakeIndex = -1;
+        state.calledIdsInRound.clear();
+        state.calledCountInRound = 0;
+        state.currentCalledStudent = null;
+        state.holdStudentCalled = false;
+        state.scrollOffset = 0;
+        state.elapsed = 0;
+        state.spawnTimer = 0.25;
+        state.beetles = [];
+        state.particles = [];
+
+        initWorldBranches();
+        resetMonkey();
+        updateScoreHud();
+        renderHearts();
+        setOverlayState("playing");
+        SoundEngine.click();
+      }
+
+      function updateScoreHud() {
+        dom.scoreDisplay.textContent = state.score;
+        dom.levelDisplay.textContent = state.level;
+      }
+
+      // Nhảy sang trái (-1) hoặc phải (1)
+      function jumpMonkey(direction) {
+        if (state.mode !== "playing") return;
+
+        const m = state.monkey;
+        const targetSide = direction < 0 ? -1 : 1;
+        m.side = targetSide;
+        m.isJumping = true;
+        m.jumpProgress = 0;
+        m.startX = m.x;
+        m.startY = m.y;
+        m.targetX = getPerchX(targetSide);
+        m.targetY = MONKEY_BASE_Y;
+        m.animState = direction < 0 ? "jumpLeft" : "jumpRight";
+        m.squashX = 0.82;
+        m.squashY = 1.22;
+
+        // Thưởng nhẹ điểm khi nhảy đổi cành an toàn
+        state.score += 5;
+        state.level = 1 + Math.floor(state.score / 120);
+        updateScoreHud();
+
+        spawnLeafBurst(m.x, m.y + 24, 6);
+        SoundEngine.jump();
+      }
+
+      // Chọn học sinh không lặp lại liên tục khi vẫn còn bạn chưa gọi trong lượt chơi
+      function pickStudentForBeetle() {
+        const pool = state.students;
+        if (pool.length === 0) return null;
+
+        let uncalled = pool.filter((s) => !state.calledIdsInRound.has(s.id));
+        if (uncalled.length === 0) {
+          // Đã gọi hết cả lớp trong lượt này -> reset vòng gọi mới
+          state.calledIdsInRound.clear();
+          uncalled = pool.slice();
+        }
+
+        // Tránh trùng ngay lập tức với học sinh vừa gọi trước đó nếu danh sách >= 2
+        const filtered =
+          uncalled.length > 1 && state.currentCalledStudent
+            ? uncalled.filter((s) => s.id !== state.currentCalledStudent.id)
+            : uncalled;
+
+        const chosen = filtered[Math.floor(Math.random() * filtered.length)];
+        return chosen;
+      }
+
+      // Sinh một con bọ cánh cứng gắn với tên học sinh cụ thể
+      function spawnBeetleOnBranch(branch) {
+        const student = pickStudentForBeetle();
+        if (!student) return;
+
+        const studentIdx = state.students.findIndex((s) => s.id === student.id);
+        const palette = BEETLE_PALETTES[(studentIdx >= 0 ? studentIdx : Math.floor(Math.random() * 5)) % BEETLE_PALETTES.length];
+
+        const baseX = branch.side < 0 ? LEFT_PERCH_X : RIGHT_PERCH_X;
+        const speedMult = SPEED_MULTIPLIERS[state.settings.speedMode] || 1.0;
+        const levelBoost = 1 + Math.min(state.level - 1, 8) * 0.06;
+
+        state.beetles.push({
+          id: `beetle_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          studentId: student.id,
+          studentName: student.name,
+          palette,
+          side: branch.side,
+          y: branch.y - 22,
+          x: baseX,
+          baseX,
+          rangeX: 48,
+          speedX: (1.8 + Math.random() * 1.1) * speedMult * levelBoost,
+          phase: Math.random() * Math.PI * 2,
+          hitFlash: 0
+        });
+      }
+
+      function spawnLeafBurst(x, y, count = 8) {
+        const colors = ["#4ade80", "#22c55e", "#facc15", "#a3e635"];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 60 + Math.random() * 110;
+          state.particles.push({
+            kind: "leaf",
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 50,
+            size: 5 + Math.random() * 5,
+            color: colors[i % colors.length],
+            life: 0.55 + Math.random() * 0.3,
+            maxLife: 0.85,
+            rot: Math.random() * Math.PI
+          });
+        }
+      }
+
+      function spawnHitStars(x, y) {
+        const colors = ["#fde047", "#fb7185", "#38bdf8", "#ffffff"];
+        for (let i = 0; i < 18; i++) {
+          const angle = (Math.PI * 2 * i) / 18;
+          const spd = 90 + Math.random() * 170;
+          state.particles.push({
+            kind: "star",
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 40,
+            size: 7 + Math.random() * 6,
+            color: colors[i % colors.length],
+            life: 0.75 + Math.random() * 0.35,
+            maxLife: 1.1,
+            rot: Math.random() * Math.PI
+          });
+        }
+      }
+
+      // Xử lý khi khỉ va chạm chính xác với một con bọ cánh cứng
+      function handleBeetleCollision(beetle) {
+        if (state.mode !== "playing") return;
+
+        beetle.hitFlash = 1.0;
+        state.monkey.animState = "hit";
+        state.monkey.isJumping = false;
+        state.monkey.squashX = 1.28;
+        state.monkey.squashY = 0.76;
+        state.monkey.invulnTimer = 0.9;
+
+        spawnHitStars(beetle.x, beetle.y);
+        SoundEngine.hit();
+
+        // Trừ 1 mạng
+        state.lives = Math.max(0, state.lives - 1);
+        state.heartShakeIndex = state.lives;
+        renderHearts();
+
+        // Ghi nhận học sinh của con bọ vừa va chạm để không gọi lặp liên tục
+        state.currentCalledStudent = { id: beetle.studentId, name: beetle.studentName };
+        state.calledIdsInRound.add(beetle.studentId);
+        state.calledCountInRound += 1;
+
+        // Xóa con bọ vừa va chạm để tránh đụng chồng nhiều lần trên cùng 1 khung hình
+        state.beetles = state.beetles.filter((b) => b.id !== beetle.id);
+
+        // Hiển thị màn hình gọi tên học sinh ngay lập tức
+        dom.calledStudentName.textContent = beetle.studentName;
+        const remainingUncalled = state.students.filter((s) => !state.calledIdsInRound.has(s.id)).length;
+        dom.calledStatusNote.textContent =
+          remainingUncalled > 0
+            ? `Còn ${remainingUncalled} bạn chưa được gọi trong lượt chơi này • Mạng còn lại: ${state.lives}`
+            : `Đã gọi đủ cả lớp trong lượt này! • Mạng còn lại: ${state.lives}`;
+
+        setOverlayState("called");
+        startConfetti();
+        setTimeout(() => {
+          SoundEngine.victory();
+        }, 180);
+      }
+
+      function continueAfterCall() {
+        stopConfetti();
+        if (state.lives <= 0) {
+          triggerGameOver();
+          return;
+        }
+        state.monkey.animState = "idle";
+        setOverlayState("playing");
+      }
+
+      function callStudentAndHold() {
+        state.holdStudentCalled = true;
+        showToast(`🎤 Đang gọi học sinh: ${dom.calledStudentName.textContent} trả lời!`, "warn");
+      }
+
+      function triggerGameOver() {
+        stopConfetti();
+        dom.endBadge.textContent = "💔 HẾT MẠNG";
+        dom.endTitle.textContent = "GAME OVER";
+        dom.endSubtitle.textContent = "Khỉ con đã hết mạng! Hãy cùng cả lớp ôn tập và nhấn CHƠI LẠI nhé.";
+        dom.finalScoreDisplay.textContent = state.score;
+        dom.calledCountDisplay.textContent = state.calledCountInRound;
+        setOverlayState("gameover");
+        SoundEngine.gameOver();
+      }
+
+      // =========================================================================
+      // 8. VÒNG LẶP CẬP NHẬT VẬT LÝ & VẼ CANVAS (RETRO 2D PIXEL ART)
+      // =========================================================================
+      let lastFrameTime = performance.now();
+
+      function updateGame(dt) {
+        const clampedDt = Math.min(dt, 0.05);
+        state.elapsed += clampedDt;
+
+        // Cập nhật hạt hiệu ứng ngay cả khi đang ở màn hình gọi tên
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * clampedDt;
+          p.y += p.vy * clampedDt;
+          p.vy += 260 * clampedDt;
+          p.rot += 5 * clampedDt;
+          p.life -= clampedDt;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+
+        if (state.mode !== "playing") return;
+
+        const speedMult = SPEED_MULTIPLIERS[state.settings.speedMode] || 1.0;
+        const levelBoost = 1 + Math.min(state.level - 1, 8) * 0.05;
+        const climbSpeed = 128 * speedMult * levelBoost;
+
+        state.scrollOffset += climbSpeed * clampedDt;
+
+        // Di chuyển các cành cây đi xuống tạo cảm giác khỉ leo cao
+        const spacing = 145;
+        for (let i = 0; i < state.branches.length; i++) {
+          const br = state.branches[i];
+          br.y += climbSpeed * clampedDt;
+
+          // Khi cành cây đi qua vùng giữa/trên và chưa có bọ, sinh bọ ngẫu nhiên
+          if (!br.spawnedBeetle && br.y > 90 && br.y < VIRTUAL_H - 120) {
+            br.spawnedBeetle = true;
+            if (state.students.length > 0 && Math.random() < 0.78) {
+              spawnBeetleOnBranch(br);
+            }
+          }
+
+          // Tái sử dụng cành cây khi vượt khỏi đáy màn hình
+          if (br.y > VIRTUAL_H + 80) {
+            let minY = VIRTUAL_H;
+            for (const other of state.branches) {
+              if (other.y < minY) minY = other.y;
+            }
+            br.y = minY - spacing;
+            br.side = br.side * -1;
+            br.spawnedBeetle = false;
+          }
+        }
+
+        // Cập nhật chuyển động nhảy của khỉ
+        const m = state.monkey;
+        m.squashX += (1 - m.squashX) * Math.min(1, clampedDt * 14);
+        m.squashY += (1 - m.squashY) * Math.min(1, clampedDt * 14);
+        if (m.invulnTimer > 0) {
+          m.invulnTimer = Math.max(0, m.invulnTimer - clampedDt);
+        }
+
+        if (m.isJumping) {
+          m.jumpProgress += clampedDt * 4.4;
+          if (m.jumpProgress >= 1) {
+            m.jumpProgress = 1;
+            m.x = m.targetX;
+            m.y = m.targetY;
+            m.isJumping = false;
+            m.animState = "idle";
+            m.squashX = 1.24;
+            m.squashY = 0.78;
+            SoundEngine.land();
+          } else {
+            const t = m.jumpProgress;
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            m.x = m.startX + (m.targetX - m.startX) * ease;
+            // Đường cong parabol nhảy cao vút
+            const arcHeight = 95;
+            m.y = m.startY + (m.targetY - m.startY) * ease - Math.sin(t * Math.PI) * arcHeight;
+          }
+        } else {
+          // Nhún nhảy nhẹ nhàng khi đứng trên cành
+          m.y = MONKEY_BASE_Y + Math.sin(state.elapsed * 7) * 4;
+        }
+
+        // Cập nhật bọ cánh cứng & kiểm tra va chạm chính xác
+        for (let i = state.beetles.length - 1; i >= 0; i--) {
+          const b = state.beetles[i];
+          b.y += climbSpeed * clampedDt;
+          b.phase += b.speedX * clampedDt;
+          b.x = b.baseX + Math.sin(b.phase) * b.rangeX;
+
+          if (b.y > VIRTUAL_H + 90) {
+            // Né được một con bọ -> cộng thêm điểm
+            state.score += 10;
+            state.level = 1 + Math.floor(state.score / 120);
+            updateScoreHud();
+            state.beetles.splice(i, 1);
+            continue;
+          }
+
+          // Kiểm tra va chạm (chỉ khi khỉ không đang bất tử ngắn sau va chạm)
+          if (m.invulnTimer <= 0) {
+            const dx = Math.abs(m.x - b.x);
+            const dy = Math.abs(m.y - b.y);
+            if (dx < 52 && dy < 44) {
+              handleBeetleCollision(b);
+              break;
+            }
+          }
+        }
+      }
+
+      // Vẽ khung cảnh rừng nhiệt đới & cây cổ thụ phong cách Retro Pixel Art
+      function drawBackground() {
+        const grad = ctx.createLinearGradient(0, 0, 0, VIRTUAL_H);
+        grad.addColorStop(0, "#0f5132");
+        grad.addColorStop(0.55, "#198754");
+        grad.addColorStop(1, "#14532d");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, VIRTUAL_W, VIRTUAL_H);
+
+        // Tia nắng rừng nhiệt đới
+        ctx.save();
+        ctx.fillStyle = "rgba(253, 224, 71, 0.06)";
+        for (let i = 0; i < 4; i++) {
+          const rayX = 120 + i * 280 + Math.sin(state.elapsed * 0.6 + i) * 20;
+          ctx.beginPath();
+          ctx.moveTo(rayX, 0);
+          ctx.lineTo(rayX + 95, 0);
+          ctx.lineTo(rayX + 240, VIRTUAL_H);
+          ctx.lineTo(rayX + 110, VIRTUAL_H);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Dây leo & cụm lá hai bên
+        const vineXs = [65, 155, VIRTUAL_W - 155, VIRTUAL_W - 65];
+        vineXs.forEach((vx, idx) => {
+          ctx.strokeStyle = "#15803d";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          for (let y = 0; y <= VIRTUAL_H; y += 24) {
+            const sway = Math.sin(state.elapsed * 2 + y * 0.02 + idx) * 8;
+            if (y === 0) ctx.moveTo(vx + sway, y);
+            else ctx.lineTo(vx + sway, y);
+          }
+          ctx.stroke();
+
+          // Lá nhỏ dọc dây leo
+          for (let ly = 40; ly < VIRTUAL_H; ly += 90) {
+            const sway = Math.sin(state.elapsed * 2 + ly * 0.02 + idx) * 8;
+            ctx.fillStyle = idx % 2 === 0 ? "#4ade80" : "#22c55e";
+            ctx.beginPath();
+            ctx.ellipse(vx + sway + (ly % 180 === 40 ? 12 : -12), ly, 12, 6, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // Bụi cây & nấm pixel phía dưới nền
+        const groundY = VIRTUAL_H - 42;
+        ctx.fillStyle = "#166534";
+        ctx.fillRect(0, groundY, VIRTUAL_W, 42);
+        ctx.fillStyle = "#4ade80";
+        for (let px = 0; px < VIRTUAL_W; px += 24) {
+          ctx.fillRect(px, groundY - 6, 16, 8);
+        }
+
+        // Cây nấm đỏ đốm trắng trang trí
+        drawPixelMushroom(110, groundY);
+        drawPixelMushroom(VIRTUAL_W - 120, groundY);
+      }
+
+      function drawPixelMushroom(x, y) {
+        ctx.fillStyle = "#fef3c7";
+        ctx.fillRect(x - 6, y - 18, 12, 18);
+        ctx.fillStyle = "#ef4444";
+        ctx.beginPath();
+        ctx.arc(x, y - 18, 16, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 7, y - 26, 5, 5);
+        ctx.fillRect(x + 3, y - 24, 5, 5);
+      }
+
+      function drawTreeAndBranches() {
+        // Thân cây cổ thụ khổng lồ ở giữa
+        const trunkLeft = TRUNK_CENTER_X - TRUNK_WIDTH / 2;
+        ctx.fillStyle = "#5c2d0c";
+        ctx.fillRect(trunkLeft, 0, TRUNK_WIDTH, VIRTUAL_H);
+
+        // Viền tối & sáng tạo khối 2D cổ điển
+        ctx.fillStyle = "#3b1b06";
+        ctx.fillRect(trunkLeft, 0, 18, VIRTUAL_H);
+        ctx.fillStyle = "#7c3f14";
+        ctx.fillRect(trunkLeft + TRUNK_WIDTH - 22, 0, 22, VIRTUAL_H);
+
+        // Vằn vỏ cây cuộn theo độ cao leo
+        const barkSpacing = 80;
+        const barkShift = state.scrollOffset % barkSpacing;
+        ctx.fillStyle = "#3b1b06";
+        for (let by = -barkSpacing + barkShift; by < VIRTUAL_H; by += barkSpacing) {
+          ctx.fillRect(trunkLeft + 34, by, 14, 34);
+          ctx.fillRect(trunkLeft + 92, by + 24, 16, 38);
+        }
+
+        // Các cành cây nằm xen kẽ hai bên
+        for (const br of state.branches) {
+          const isLeft = br.side < 0;
+          const startX = isLeft ? trunkLeft + 10 : trunkLeft + TRUNK_WIDTH - 10;
+          const endX = isLeft ? LEFT_PERCH_X - 45 : RIGHT_PERCH_X + 45;
+          const minX = Math.min(startX, endX);
+          const w = Math.abs(endX - startX);
+
+          // Cành gỗ
+          ctx.fillStyle = "#6b3410";
+          ctx.fillRect(minX, br.y - 12, w, 24);
+          ctx.fillStyle = "#451e06";
+          ctx.fillRect(minX, br.y + 6, w, 6);
+
+          // Tán lá xanh trên đầu cành
+          const tipX = isLeft ? endX + 12 : endX - 12;
+          ctx.fillStyle = "#16a34a";
+          ctx.beginPath();
+          ctx.arc(tipX, br.y - 14, 24, 0, Math.PI * 2);
+          ctx.arc(tipX + (isLeft ? 22 : -22), br.y - 10, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath();
+          ctx.arc(tipX - 4, br.y - 18, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Vẽ bọ cánh cứng + bảng tên học sinh rõ ràng (không bị che khuất)
+      function drawBeetles() {
+        for (const b of state.beetles) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+
+          if (b.hitFlash > 0) {
+            ctx.shadowColor = "#fde047";
+            ctx.shadowBlur = 24;
+          }
+
+          // Chân bọ động
+          const legSwing = Math.sin(b.phase * 2) * 4;
+          ctx.strokeStyle = "#1e1b18";
+          ctx.lineWidth = 4;
+          [-10, 0, 10].forEach((ly, idx) => {
+            const dir = idx % 2 === 0 ? 1 : -1;
+            ctx.beginPath();
+            ctx.moveTo(-14, ly);
+            ctx.lineTo(-26, ly + legSwing * dir);
+            ctx.moveTo(14, ly);
+            ctx.lineTo(26, ly - legSwing * dir);
+            ctx.stroke();
+          });
+
+          // Thân mai bọ cánh cứng
+          ctx.fillStyle = b.hitFlash > 0 ? "#fef08a" : b.palette.shell;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 22, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = b.palette.dark;
+          ctx.stroke();
+
+          // Đường chia cánh bọ & chấm sáng
+          ctx.beginPath();
+          ctx.moveTo(0, -17);
+          ctx.lineTo(0, 17);
+          ctx.stroke();
+
+          ctx.fillStyle = b.palette.highlight;
+          ctx.beginPath();
+          ctx.arc(-8, -6, 4.5, 0, Math.PI * 2);
+          ctx.arc(8, -6, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Đầu bọ & râu
+          ctx.fillStyle = "#1c1917";
+          ctx.beginPath();
+          ctx.arc(0, -20, 9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bảng tên học sinh nổi bật phía trên bọ, không che mắt bọ
+          ctx.font = "800 16px 'Be Vietnam Pro', sans-serif";
+          const textWidth = ctx.measureText(b.studentName).width;
+          const padX = 12;
+          const boxW = Math.max(76, textWidth + padX * 2);
+          const boxH = 28;
+          const boxY = -62;
+
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.strokeStyle = b.palette.highlight;
+          ctx.lineWidth = 2.5;
+          roundRectPath(ctx, -boxW / 2, boxY, boxW, boxH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#fef08a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(b.studentName, 0, boxY + boxH / 2 + 1);
+
+          ctx.restore();
+        }
+      }
+
+      // Vẽ nhân vật Khỉ Con dễ thương với các trạng thái hoạt ảnh
+      function drawMonkey() {
+        const m = state.monkey;
+        if (m.invulnTimer > 0 && Math.floor(m.invulnTimer * 16) % 2 === 0) {
+          return;
+        }
+
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.scale(m.squashX * (m.side < 0 ? -1 : 1), m.squashY);
+
+        // Đuôi khỉ cong vui nhộn
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        const tailWag = Math.sin(state.elapsed * 9) * 10;
+        ctx.moveTo(-18, 12);
+        ctx.quadraticCurveTo(-44, -6 + tailWag, -38, -28 + tailWag);
+        ctx.stroke();
+
+        // Thân khỉ
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 22, 26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#451a03";
+        ctx.stroke();
+
+        // Bụng sáng màu
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.ellipse(4, 8, 13, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Đầu khỉ
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.arc(2, -22, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hai tai tròn
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.arc(-19, -22, 9, 0, Math.PI * 2);
+        ctx.arc(23, -22, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Mặt kem sáng
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.ellipse(6, -19, 15, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mắt & biểu cảm theo trạng thái (đứng, nhảy, va chạm)
+        if (m.animState === "hit") {
+          // Biểu cảm bất ngờ/choáng khi va chạm
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 3;
+          // Mắt X hoặc vòng tròn ngạc nhiên
+          ctx.beginPath();
+          ctx.arc(1, -22, 5, 0, Math.PI * 2);
+          ctx.arc(12, -22, 5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#b91c1c";
+          ctx.beginPath();
+          ctx.ellipse(7, -12, 5, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#1c1917";
+          ctx.beginPath();
+          ctx.arc(1, -22, 3.8, 0, Math.PI * 2);
+          ctx.arc(12, -22, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Má hồng dễ thương
+          ctx.fillStyle = "rgba(251, 113, 133, 0.55)";
+          ctx.beginPath();
+          ctx.arc(-4, -15, 4.5, 0, Math.PI * 2);
+          ctx.arc(17, -15, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Miệng cười
+          ctx.strokeStyle = "#451a03";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(7, -14, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.stroke();
+        }
+
+        // Tay khỉ giơ lên khi nhảy
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        if (m.isJumping) {
+          ctx.moveTo(12, -2);
+          ctx.lineTo(28, -28);
+        } else {
+          ctx.moveTo(12, 0);
+          ctx.lineTo(24, 10);
+        }
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Cảnh nền động cho Màn hình khởi động (khỉ đu dây + bọ bò quanh thân cây)
+      function drawMenuShowcase() {
+        const ropeSwing = Math.sin(state.elapsed * 2.4) * 38;
+        const anchorX = VIRTUAL_W * 0.25;
+        const bobX = anchorX + ropeSwing;
+        const bobY = 235 + Math.abs(ropeSwing) * 0.25;
+
+        ctx.save();
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(anchorX, 0);
+        ctx.lineTo(bobX, bobY - 24);
+        ctx.stroke();
+
+        // Khỉ đu dây
+        ctx.translate(bobX, bobY);
+        ctx.rotate(-ropeSwing * 0.008);
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fef3c7";
+        ctx.beginPath();
+        ctx.arc(3, 2, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath();
+        ctx.arc(-2, -1, 4, 0, Math.PI * 2);
+        ctx.arc(9, -1, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Các chú bọ bò quanh thân cây bên phải
+        const showcaseNames = state.students.length > 0 ? state.students.slice(0, 3).map((s) => s.name) : ["Lớp Học", "Vui Vẻ", "Chăm Ngoan"];
+        showcaseNames.forEach((nm, i) => {
+          const bx = VIRTUAL_W * 0.78 + Math.cos(state.elapsed * 1.5 + i * 2) * 55;
+          const by = 180 + i * 135 + Math.sin(state.elapsed * 2 + i) * 14;
+          const pal = BEETLE_PALETTES[i % BEETLE_PALETTES.length];
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.fillStyle = pal.shell;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+          roundRectPath(ctx, -46, -48, 92, 24, 7);
+          ctx.fill();
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "800 13px 'Be Vietnam Pro', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(nm, 0, -36);
+          ctx.restore();
+        });
+      }
+
+      function drawParticles() {
+        for (const p of state.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.kind === "leaf") {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+          }
+          ctx.restore();
+        }
+      }
+
+      function roundRectPath(context, x, y, w, h, r) {
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.lineTo(x + w - r, y);
+        context.quadraticCurveTo(x + w, y, x + w, y + r);
+        context.lineTo(x + w, y + h - r);
+        context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        context.lineTo(x + r, y + h);
+        context.quadraticCurveTo(x, y + h, x, y + h - r);
+        context.lineTo(x, y + r);
+        context.quadraticCurveTo(x, y, x + r, y);
+        context.closePath();
+      }
+
+      function renderScene() {
+        const scaleX = dom.canvas.width / VIRTUAL_W;
+        const scaleY = dom.canvas.height / VIRTUAL_H;
+
+        ctx.save();
+        ctx.scale(scaleX, scaleY);
+
+        drawBackground();
+        drawTreeAndBranches();
+
+        if (state.mode === "menu") {
+          drawMenuShowcase();
+        } else {
+          drawBeetles();
+          drawMonkey();
+        }
+
+        drawParticles();
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 9. HIỆU ỨNG PHÁO GIẤY KHI GỌI TÊN HỌC SINH
+      // =========================================================================
+      let confettiPieces = [];
+      let confettiRafId = null;
+
+      function startConfetti() {
+        stopConfetti();
+        const colors = ["#fde047", "#4ade80", "#38bdf8", "#fb7185", "#c084fc"];
+        confettiPieces = Array.from({ length: 85 }, () => ({
+          x: Math.random() * dom.confettiCanvas.width,
+          y: -20 - Math.random() * dom.confettiCanvas.height * 0.6,
+          w: 8 + Math.random() * 8,
+          h: 5 + Math.random() * 6,
+          vy: 2 + Math.random() * 3.5,
+          vx: -1.5 + Math.random() * 3,
+          rot: Math.random() * Math.PI * 2,
+          vRot: -0.1 + Math.random() * 0.2,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        const tickConfetti = () => {
+          confettiCtx.clearRect(0, 0, dom.confettiCanvas.width, dom.confettiCanvas.height);
+          for (const c of confettiPieces) {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.rot += c.vRot;
+            if (c.y > dom.confettiCanvas.height + 20) {
+              c.y = -15;
+              c.x = Math.random() * dom.confettiCanvas.width;
+            }
+            confettiCtx.save();
+            confettiCtx.translate(c.x, c.y);
+            confettiCtx.rotate(c.rot);
+            confettiCtx.fillStyle = c.color;
+            confettiCtx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+            confettiCtx.restore();
+          }
+          confettiRafId = requestAnimationFrame(tickConfetti);
+        };
+        confettiRafId = requestAnimationFrame(tickConfetti);
+      }
+
+      function stopConfetti() {
+        if (confettiRafId) {
+          cancelAnimationFrame(confettiRafId);
+          confettiRafId = null;
+        }
+        confettiCtx.clearRect(0, 0, dom.confettiCanvas.width, dom.confettiCanvas.height);
+      }
+
+      // Vòng lặp chính của ứng dụng
+      function mainLoop(now) {
+        const dt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+
+        updateGame(dt);
+        renderScene();
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // =========================================================================
+      // 10. QUẢN LÝ MODAL & SỰ KIỆN ĐIỀU KHIỂN (CHUỘT, CẢM ỨNG & BÀN PHÍM)
+      // =========================================================================
+      function openModal(modalEl) {
+        if (state.mode === "playing") {
+          setOverlayState("paused");
+        }
+        modalEl.classList.remove("hidden");
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.add("hidden");
+      }
+
+      function syncSettingsModalUI() {
+        dom.settingSoundCheckbox.checked = state.settings.soundEnabled;
+        document.querySelectorAll(".lives-option").forEach((btn) => {
+          const val = Number(btn.dataset.lives);
+          const active = val === state.settings.maxLives;
+          btn.className = `lives-option arcade-btn py-2.5 text-sm ${active ? "btn-green" : "btn-amber"}`;
+        });
+        document.querySelectorAll(".speed-option").forEach((btn) => {
+          const val = btn.dataset.speed;
+          const active = val === state.settings.speedMode;
+          btn.className = `speed-option arcade-btn py-2.5 text-xs sm:text-sm ${active ? "btn-green" : "btn-amber"}`;
+        });
+      }
+
+      let tempLives = state.settings.maxLives;
+      let tempSpeed = state.settings.speedMode;
+
+      dom.openSettingsBtn.addEventListener("click", () => {
+        tempLives = state.settings.maxLives;
+        tempSpeed = state.settings.speedMode;
+        dom.settingSoundCheckbox.checked = state.settings.soundEnabled;
+        document.querySelectorAll(".lives-option").forEach((btn) => {
+          const active = Number(btn.dataset.lives) === tempLives;
+          btn.className = `lives-option arcade-btn py-2.5 text-sm ${active ? "btn-green" : "btn-amber"}`;
+        });
+        document.querySelectorAll(".speed-option").forEach((btn) => {
+          const active = btn.dataset.speed === tempSpeed;
+          btn.className = `speed-option arcade-btn py-2.5 text-xs sm:text-sm ${active ? "btn-green" : "btn-amber"}`;
+        });
+        openModal(dom.settingsModal);
+      });
+
+      document.querySelectorAll(".lives-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tempLives = Number(btn.dataset.lives);
+          document.querySelectorAll(".lives-option").forEach((b) => {
+            b.className = `lives-option arcade-btn py-2.5 text-sm ${Number(b.dataset.lives) === tempLives ? "btn-green" : "btn-amber"}`;
+          });
+        });
+      });
+
+      document.querySelectorAll(".speed-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tempSpeed = btn.dataset.speed;
+          document.querySelectorAll(".speed-option").forEach((b) => {
+            b.className = `speed-option arcade-btn py-2.5 text-xs sm:text-sm ${b.dataset.speed === tempSpeed ? "btn-green" : "btn-amber"}`;
+          });
+        });
+      });
+
+      dom.saveSettingsBtn.addEventListener("click", () => {
+        state.settings.maxLives = tempLives;
+        state.settings.speedMode = tempSpeed;
+        state.settings.soundEnabled = dom.settingSoundCheckbox.checked;
+        saveSettingsToStorage(state.settings);
+        renderSoundButton();
+        if (state.mode === "menu") {
+          state.lives = state.settings.maxLives;
+        }
+        syncRosterUI();
+        closeModal(dom.settingsModal);
+        showToast("Đã lưu cài đặt trò chơi!", "success");
+      });
+
+      dom.closeSettingsBtn.addEventListener("click", () => closeModal(dom.settingsModal));
+
+      // Modal Danh sách học sinh
+      dom.openRosterBtn.addEventListener("click", () => {
+        renderStudentList();
+        openModal(dom.rosterModal);
+      });
+      dom.quickRosterBtn.addEventListener("click", () => {
+        renderStudentList();
+        openModal(dom.rosterModal);
+      });
+      dom.closeRosterBtn.addEventListener("click", () => closeModal(dom.rosterModal));
+
+      dom.manualAddForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = dom.studentNameInput.value.replace(/\s+/g, " ").trim();
+        if (!name) {
+          showToast("Vui lòng nhập tên học sinh!", "warn");
+          dom.studentNameInput.focus();
+          return;
+        }
+        state.students.push({
+          id: `stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name
+        });
+        saveStudentsToStorage(state.students);
+        syncRosterUI();
+        dom.studentNameInput.value = "";
+        dom.studentNameInput.focus();
+        SoundEngine.click();
+        showToast(`Đã thêm "${name}" vào danh sách!`, "success");
+      });
+
+      dom.excelFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleExcelImport(file);
+      });
+
+      dom.exportExcelBtn.addEventListener("click", handleExcelExport);
+
+      dom.clearAllStudentsBtn.addEventListener("click", () => {
+        if (state.students.length === 0) {
+          showToast("Danh sách hiện đã trống.", "info");
+          return;
+        }
+        state.students = [];
+        state.calledIdsInRound.clear();
+        saveStudentsToStorage(state.students);
+        syncRosterUI();
+        showToast("Đã xóa toàn bộ danh sách học sinh.", "warn");
+      });
+
+      // Modal Hướng dẫn
+      dom.openGuideBtn.addEventListener("click", () => openModal(dom.guideModal));
+      dom.closeGuideBtn.addEventListener("click", () => closeModal(dom.guideModal));
+      dom.guideDoneBtn.addEventListener("click", () => closeModal(dom.guideModal));
+
+      // Điều khiển chính
+      dom.startGameBtn.addEventListener("click", startNewGame);
+      dom.replayBtn.addEventListener("click", startNewGame);
+      dom.gameOverMenuBtn.addEventListener("click", () => {
+        stopConfetti();
+        setOverlayState("menu");
+      });
+      dom.pauseToMenuBtn.addEventListener("click", () => setOverlayState("menu"));
+
+      dom.pauseBtn.addEventListener("click", () => {
+        if (state.mode === "playing") {
+          setOverlayState("paused");
+        } else if (state.mode === "paused") {
+          setOverlayState("playing");
+        }
+      });
+
+      dom.resumeGameBtn.addEventListener("click", () => {
+        if (state.mode === "paused") {
+          setOverlayState("playing");
+        }
+      });
+
+      dom.soundToggleBtn.addEventListener("click", () => {
+        state.settings.soundEnabled = !state.settings.soundEnabled;
+        saveSettingsToStorage(state.settings);
+        renderSoundButton();
+        if (state.settings.soundEnabled) {
+          SoundEngine.click();
+        }
+      });
+
+      dom.continueAfterCallBtn.addEventListener("click", continueAfterCall);
+      dom.callStudentHoldBtn.addEventListener("click", callStudentAndHold);
+
+      // Nút Trái / Phải hỗ trợ cả chuột và cảm ứng
+      function bindDirectionButton(btn, dir) {
+        const trigger = (ev) => {
+          ev.preventDefault();
+          btn.classList.add("is-pressed");
+          jumpMonkey(dir);
+        };
+        const release = () => btn.classList.remove("is-pressed");
+
+        btn.addEventListener("pointerdown", trigger);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("pointercancel", release);
+      }
+
+      bindDirectionButton(dom.btnLeft, -1);
+      bindDirectionButton(dom.btnRight, 1);
+
+      // Hỗ trợ vuốt ngang trên Canvas cho thiết bị cảm ứng
+      let touchStartX = null;
+      dom.canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches && e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+          }
+        },
+        { passive: true }
+      );
+      dom.canvas.addEventListener(
+        "touchend",
+        (e) => {
+          if (touchStartX === null) return;
+          const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
+          const dx = endX - touchStartX;
+          if (Math.abs(dx) > 28) {
+            jumpMonkey(dx < 0 ? -1 : 1);
+          }
+          touchStartX = null;
+        },
+        { passive: true }
+      );
+
+      // Hỗ trợ bàn phím: Mũi tên trái/phải để nhảy, Space để tạm dừng
+      window.addEventListener("keydown", (e) => {
+        // Không bắt phím khi người dùng đang gõ trong ô nhập liệu
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          dom.btnLeft.classList.add("is-pressed");
+          jumpMonkey(-1);
+          setTimeout(() => dom.btnLeft.classList.remove("is-pressed"), 120);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          dom.btnRight.classList.add("is-pressed");
+          jumpMonkey(1);
+          setTimeout(() => dom.btnRight.classList.remove("is-pressed"), 120);
+        } else if (e.code === "Space" || e.key === " ") {
+          e.preventDefault();
+          if (state.mode === "playing") {
+            setOverlayState("paused");
+          } else if (state.mode === "paused") {
+            setOverlayState("playing");
+          }
+        }
+      });
+
+      // =========================================================================
+      // 11. KHỞI CHẠY BAN ĐẦU
+      // =========================================================================
+      initWorldBranches();
+      resetMonkey();
+      renderSoundButton();
+      syncRosterUI();
+      setOverlayState("menu");
+      requestAnimationFrame(mainLoop);
+    })();
+  </script>
+</body>
+</html>
